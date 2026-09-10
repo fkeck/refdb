@@ -248,6 +248,8 @@ taxid_file <- function(x) {
 #' @param x a reference database.
 #' @param file a file path. This will be used to create a .fasta file.
 #' @param verbose print information in the console.
+#' @param skip_na omit taxonomic ranks with missing values from sequence
+#' labels.
 #'
 #' @return
 #' No return value, called for side effects.
@@ -259,7 +261,7 @@ taxid_file <- function(x) {
 #'
 #' @export
 #'
-refdb_export_utax <- function(x, file, verbose = TRUE) {
+refdb_export_utax <- function(x, file, verbose = TRUE, skip_na = TRUE) {
 
   check_fields(x, what = c("sequence", "taxonomy", "id"))
 
@@ -283,10 +285,26 @@ if(verbose) {
 }
   col_tax <- col_tax[names(col_tax) %in% names(utax_tags)]
 
-  x[, col_tax] <- apply(x[, col_tax], 2, function(x) stringr::str_replace_all(x, ",|;", "_"))
+  tax <- lapply(
+    x[, col_tax, drop = FALSE],
+    stringr::str_replace_all,
+    pattern = ",|;",
+    replacement = "_"
+  )
 
-  labs <- mapply(paste0, utax_tags[names(col_tax)], ":", x[, col_tax])
-  labs <- apply(labs, 1, paste0, collapse = ",")
+  labs <- Map(
+    function(tag, value) {
+      label <- paste0(tag, ":", value)
+      if (skip_na) {
+        label[is.na(value)] <- NA_character_
+      }
+      label
+    },
+    utax_tags[names(col_tax)],
+    tax
+  )
+  labs <- do.call(cbind, labs)
+  labs <- apply(labs, 1, function(x) paste0(x[!is.na(x)], collapse = ","))
   labs <- paste0(x[[col_id]], ";tax=", labs, ";")
 
   seqs <- x[[col_seq]]

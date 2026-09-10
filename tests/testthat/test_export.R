@@ -47,3 +47,31 @@ test_that("Test export to Mothur formats", {
   )
 
 })
+
+
+test_that("UTAX export can omit missing taxonomic ranks", {
+  test <- read.csv("data_baetidae_bold.csv")[1, ]
+  test$genus_name <- NA_character_
+  test_file <- tempfile()
+
+  test <- refdb_set_fields_BOLD(test)
+  refdb_export_utax(test, test_file, verbose = FALSE)
+
+  expect_equal(
+    readLines(paste0(test_file, ".fasta"), n = 1, warn = FALSE),
+    paste0(
+      ">7208675;tax=p:Arthropoda,c:Insecta,o:Ephemeroptera,",
+      "f:Baetidae,s:Cloeon dipterum;"
+    )
+  )
+
+  refdb_export_utax(test, test_file, verbose = FALSE, skip_na = FALSE)
+
+  expect_equal(
+    readLines(paste0(test_file, ".fasta"), n = 1, warn = FALSE),
+    paste0(
+      ">7208675;tax=p:Arthropoda,c:Insecta,o:Ephemeroptera,",
+      "f:Baetidae,g:NA,s:Cloeon dipterum;"
+    )
+  )
+})
