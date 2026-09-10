@@ -113,8 +113,12 @@ refdb_set_ncbitax <- function(x, min_level = "species", force_species_name = TRU
   }
 
   # Original taxonomy columns are removed
+  original_taxo <- c(
+    setdiff(x_taxo, x_taxo_sel),
+    x_taxo_sel_ori
+  )
   out <- out[, !colnames(out) %in%
-               c(x_taxo, x_taxo_sel_ori)]
+               original_taxo]
 
   # Restore attributes and reorder taxonomic columns
   taxo_field <- c(taxo_field, x_taxo_sub_min_level)
@@ -206,4 +210,3 @@ valid_taxo_rank <- function() {
     "subform"
   )
 }
-
