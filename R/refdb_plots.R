@@ -382,6 +382,8 @@ refdb_plot_map <- function(x) {
 #' Generate a multipanel plot where, for each taxonomic level,
 #' a barplot represent the number of records available
 #' in the reference database for the most represented taxa.
+#' Panels are ordered from broadest to finest rank according to
+#' \code{valid_taxo_rank()}.
 #'
 #' @param x a reference database.
 #' @param show_n an integer value indicating the number of taxa to show in each panel.
@@ -400,8 +402,13 @@ refdb_plot_tax_barplot <- function(x, show_n = 10) {
 
   check_fields(x, c("taxonomy"))
   tax_cols <- attributes(x)$refdb$taxonomy
+  tax_cols <- tax_cols[order(match(names(tax_cols), valid_taxo_rank()))]
 
   dat <- tidyr::pivot_longer(x[tax_cols], tidyr::everything())
+  dat <- dplyr::mutate(
+    dat,
+    name = factor(.data$name, levels = unname(tax_cols))
+  )
   dat <- dplyr::group_by(dat, .data$name, .data$value)
   dat <- dplyr::count(dat)
   dat <- dplyr::group_by(dat, .data$name)
