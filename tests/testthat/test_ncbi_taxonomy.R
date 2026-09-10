@@ -67,7 +67,7 @@ test_that("NCBI taxonomy resolution reports progress and the current taxon", {
 
   local_mocked_bindings(
     get_ncbi_taxonomy = function(id, verbose = TRUE) {
-      tibble::tibble(id = id, species = species[id])
+      tibble::tibble(id = id, species = species[as.integer(id)])
     }
   )
   local_mocked_bindings(
@@ -112,4 +112,94 @@ test_that("NCBI taxonomy resolution reports progress and the current taxon", {
   )
   expect_equal(positions, c(0, 1, 1, 2))
   expect_identical(done_id, "taxonomy-progress")
+})
+
+test_that("unambiguous NCBI matches avoid redundant taxonomy requests", {
+  test <- tibble::tibble(id = "record-1", species = "Sathon falcatus")
+  test <- refdb_set_fields(
+    test,
+    id = "id",
+    taxonomy = c(species = "species")
+  )
+
+  local_mocked_bindings(
+    get_uid_ = function(sci_com, ...) list(list(uid = 123)),
+    .package = "taxize"
+  )
+
+  valid_xml <- paste0(
+    "<TaxaSet><Taxon><TaxId>123</TaxId>",
+    "<ScientificName>Sathon falcatus</ScientificName><Rank>species</Rank>",
+    "</Taxon></TaxaSet>"
+  )
+  requested_ids <- list()
+  local_mocked_bindings(
+    entrez_fetch_retry = function(...) {
+      requested_ids[[length(requested_ids) + 1]] <<- list(...)$id
+      valid_xml
+    }
+  )
+
+  result <- refdb_set_ncbitax(
+    test,
+    force_species_name = FALSE,
+    verbose = FALSE
+  )
+
+  expect_equal(result$species, "Sathon falcatus")
+  expect_equal(lapply(requested_ids, as.character), list("123"))
+})
+
+test_that("NCBI taxonomy retries malformed candidate and final responses", {
+  test <- tibble::tibble(id = "record-1", species = "Sathon falcatus")
+  test <- refdb_set_fields(
+    test,
+    id = "id",
+    taxonomy = c(species = "species")
+  )
+
+  local_mocked_bindings(
+    get_uid_ = function(sci_com, ...) list(list(uid = c(111, 123))),
+    .package = "taxize"
+  )
+
+  candidate_xml <- paste0(
+    "<TaxaSet>",
+    "<Taxon><TaxId>111</TaxId>",
+    "<ScientificName>Sathon neomexicanus</ScientificName>",
+    "<Rank>species</Rank></Taxon>",
+    "<Taxon><TaxId>123</TaxId>",
+    "<ScientificName>Sathon falcatus</ScientificName>",
+    "<Rank>species</Rank></Taxon>",
+    "</TaxaSet>"
+  )
+  final_xml <- paste0(
+    "<TaxaSet><Taxon><TaxId>123</TaxId>",
+    "<ScientificName>Sathon falcatus</ScientificName><Rank>species</Rank>",
+    "</Taxon></TaxaSet>"
+  )
+  malformed_xml <- "<TaxaSet></TaxaSet>extra"
+  responses <- c(malformed_xml, candidate_xml, malformed_xml, final_xml)
+  attempts <- 0L
+  requested_ids <- list()
+  local_mocked_bindings(
+    entrez_fetch_retry = function(...) {
+      attempts <<- attempts + 1L
+      requested_ids[[attempts]] <<- list(...)$id
+      responses[[attempts]]
+    }
+  )
+
+  result <- refdb_set_ncbitax(
+    test,
+    force_species_name = FALSE,
+    verbose = FALSE
+  )
+
+  expect_equal(attempts, 4L)
+  expect_equal(
+    lapply(requested_ids, as.character),
+    list(c("111", "123"), c("111", "123"), "123", "123")
+  )
+  expect_equal(result$species, "Sathon falcatus")
 })

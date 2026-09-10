@@ -1,5 +1,9 @@
 # refdb (development version)
 
+* `refdb_set_ncbitax()` now retries malformed NCBI taxonomy responses, avoids
+  redundant requests for unambiguous names, and preserves matches found at the
+  last available taxonomic rank.
+
 * `refdb_set_ncbitax()` now displays a progress bar while resolving NCBI
   taxonomy names.
 

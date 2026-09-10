@@ -85,11 +85,11 @@ refdb_set_ncbitax <- function(x, min_level = "species", force_species_name = TRU
         # Deal with no match
         if(length(uid) == 0) {
           ncbi_ids[i] <- NA
-        }
-
-        # Deal with multiple matches
-        if(length(uid > 1)) {
-          tax <- get_ncbi_taxonomy(uid)
+        } else if(length(uid) == 1) {
+          ncbi_ids[i] <- uid
+        } else {
+          # Deal with multiple matches
+          tax <- get_ncbi_taxonomy_retry(uid, verbose = verbose)
           score <- apply(tax[names(x_taxo_sel)], 1,
                          function(y) sum(y == bt_i, na.rm = TRUE)
           )
@@ -99,7 +99,7 @@ refdb_set_ncbitax <- function(x, min_level = "species", force_species_name = TRU
       lvl = lvl + 1
       # Deal with case where none of the taxonomic levels are found in NCBI
       # -> Use "unidentified"
-      if(lvl > length(bt_i)) {
+      if(lvl > length(bt_i) && is.na(ncbi_ids[i])) {
         ncbi_ids[i] <- 32644
         break
       }
@@ -109,7 +109,7 @@ refdb_set_ncbitax <- function(x, min_level = "species", force_species_name = TRU
   if(verbose) cli::cli_progress_done(id = progress_id)
 
   # Collect taxonomy for IDs
-  bt_taxo <- get_ncbi_taxonomy(ncbi_ids)
+  bt_taxo <- get_ncbi_taxonomy_retry(ncbi_ids, verbose = verbose)
   bt_taxo$id <- NULL
   taxo_field <- stats::setNames(colnames(bt_taxo), colnames(bt_taxo))
 
