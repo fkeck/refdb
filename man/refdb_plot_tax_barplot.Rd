@@ -18,6 +18,8 @@ A ggplot object.
 Generate a multipanel plot where, for each taxonomic level,
 a barplot represent the number of records available
 in the reference database for the most represented taxa.
+Panels are ordered from broadest to finest rank according to
+\code{valid_taxo_rank()}.
 }
 \examples{
 lib <- read.csv(system.file("extdata", "baetidae_bold.csv", package = "refdb"))

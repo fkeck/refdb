@@ -4,7 +4,7 @@
 \alias{refdb_export_utax}
 \title{Export reference database for USEARCH/VSEARCH}
 \usage{
-refdb_export_utax(x, file, verbose = TRUE)
+refdb_export_utax(x, file, verbose = TRUE, skip_na = TRUE)
 }
 \arguments{
 \item{x}{a reference database.}
@@ -12,6 +12,9 @@ refdb_export_utax(x, file, verbose = TRUE)
 \item{file}{a file path. This will be used to create a .fasta file.}
 
 \item{verbose}{print information in the console.}
+
+\item{skip_na}{omit taxonomic ranks with missing values from sequence
+labels.}
 }
 \value{
 No return value, called for side effects.
