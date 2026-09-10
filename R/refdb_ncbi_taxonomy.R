@@ -10,7 +10,7 @@
 #' should be replaced. Default is the finest level (\code{"species"}).
 #' @param force_species_name if \code{TRUE}, species not found in NCBI Taxonomy
 #' will keep their original names instead of NAs.
-#' @param verbose print information in the console.
+#' @param verbose display a progress bar in the console.
 #'
 #' @return The reference database with the NCBI taxonomy
 #' for the genus level and higher ranks.
@@ -48,6 +48,17 @@ refdb_set_ncbitax <- function(x, min_level = "species", force_species_name = TRU
 
   # Collect NCBI IDs
   ncbi_ids <- vector("character", nrow(bt))
+  if(verbose) {
+    progress_id <- cli::cli_progress_bar(
+      name = "NCBI taxonomy",
+      status = "",
+      total = nrow(bt),
+      format = paste0(
+        "{cli::pb_spin} Resolving {cli::pb_name} {cli::pb_bar} ",
+        "{cli::pb_current}/{cli::pb_total} | {cli::pb_status}"
+      )
+    )
+  }
   for(i in seq_along(ncbi_ids)) {
 
     bt_i <- unlist(bt[i, ])
@@ -59,7 +70,14 @@ refdb_set_ncbitax <- function(x, min_level = "species", force_species_name = TRU
       if(is.na(bt_i[lvl])) {
         ncbi_ids[i] <- NA
       } else {
-        if(verbose) cat("\rProcessing:", bt_i[lvl], rep(" ", 40))
+        if(verbose) {
+          cli::cli_progress_update(
+            id = progress_id,
+            set = i - 1,
+            status = bt_i[lvl],
+            force = TRUE
+          )
+        }
         suppressMessages(
           uid <- taxize::get_uid_(bt_i[lvl], messages = FALSE)[[1]]$uid
         )
@@ -86,8 +104,9 @@ refdb_set_ncbitax <- function(x, min_level = "species", force_species_name = TRU
         break
       }
     }
+    if(verbose) cli::cli_progress_update(id = progress_id, set = i)
   }
-  if(verbose) cat("\n\n")
+  if(verbose) cli::cli_progress_done(id = progress_id)
 
   # Collect taxonomy for IDs
   bt_taxo <- get_ncbi_taxonomy(ncbi_ids)

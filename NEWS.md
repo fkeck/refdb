@@ -1,5 +1,8 @@
 # refdb (development version)
 
+* `refdb_set_ncbitax()` now displays a progress bar while resolving NCBI
+  taxonomy names.
+
 * `refdb_set_ncbitax()` now preserves replacement NCBI taxonomy when original
   taxonomy columns use canonical rank names.
 

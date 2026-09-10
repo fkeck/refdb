@@ -22,7 +22,7 @@ should be replaced. Default is the finest level (\code{"species"}).}
 \item{force_species_name}{if \code{TRUE}, species not found in NCBI Taxonomy
 will keep their original names instead of NAs.}
 
-\item{verbose}{print information in the console.}
+\item{verbose}{display a progress bar in the console.}
 }
 \value{
 The reference database with the NCBI taxonomy
