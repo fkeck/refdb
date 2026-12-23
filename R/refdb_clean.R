@@ -64,6 +64,8 @@ refdb_clean_seq_remove_sideN <- function(x, side = "both") {
 #' (frequency based on primer length).
 #' @param include_primers a logical indicating whether the detected primers are
 #' included in the cropped sequences.
+#' @param na_if_not_found a logical indicating whether sequences should be
+#' replaced with \code{NA} if a primer is not found (default \code{FALSE}).
 #'
 #' @return
 #' A reference database.
@@ -76,21 +78,56 @@ refdb_clean_seq_remove_sideN <- function(x, side = "both") {
 #' @export
 #'
 refdb_clean_seq_crop_primers <- function(x,
-                                         primer_forward,
-                                         primer_reverse,
+                                         primer_forward = NULL,
+                                         primer_reverse = NULL,
                                          max_error_in = 0.1,
                                          max_error_out = 0.1,
-                                         include_primers = TRUE) {
+                                         include_primers = TRUE,
+                                         na_if_not_found = FALSE) {
 
   check_fields(x, "sequence")
   col <- attributes(x)$refdb$sequence
+  seqs <- x[[col]]
 
-  x[[col]] <- bioseq::seq_crop_pattern(x[[col]],
-                                       pattern_in = primer_forward,
-                                       pattern_out = primer_reverse,
-                                       max_error_in = max_error_in,
-                                       max_error_out = max_error_out,
-                                       include_patterns = include_primers)
+  if (length(seqs) == 0L || (is.null(primer_forward) && is.null(primer_reverse))) {
+    return(x)
+  }
+
+  if (na_if_not_found) {
+    x[[col]] <- bioseq::seq_crop_pattern(
+      seqs,
+      pattern_in = primer_forward,
+      pattern_out = primer_reverse,
+      max_error_in = if (is.null(primer_forward)) 0 else max_error_in,
+      max_error_out = if (is.null(primer_reverse)) 0 else max_error_out,
+      include_patterns = include_primers
+    )
+    return(x)
+  }
+
+  crop_side <- function(seqs, pattern_in, pattern_out, err_in, err_out) {
+    cropped <- bioseq::seq_crop_pattern(
+      seqs,
+      pattern_in = pattern_in,
+      pattern_out = pattern_out,
+      max_error_in = err_in,
+      max_error_out = err_out,
+      include_patterns = include_primers
+    )
+    found <- !is.na(cropped)
+    seqs[found] <- cropped[found]
+    seqs
+  }
+
+  if (!is.null(primer_forward)) {
+    seqs <- crop_side(seqs, primer_forward, NULL, max_error_in, 0)
+  }
+
+  if (!is.null(primer_reverse)) {
+    seqs <- crop_side(seqs, NULL, primer_reverse, 0, max_error_out)
+  }
+
+  x[[col]] <- seqs
   return(x)
 }
 

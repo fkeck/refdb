@@ -43,6 +43,102 @@ test_that("Test refdb_clean_seq_crop_primers", {
                                       max_error_out = 0,
                                       include_primers = TRUE)
   expect_equal(res$nucleotides[3], bioseq::dna("GGCACTTCACTTAGTCTTTTT"))
+  expect_equal(res$nucleotides[1], test$nucleotides[1])
+  expect_equal(res$nucleotides[2], test$nucleotides[2])
+
+})
+
+
+test_that("Test refdb_clean_seq_crop_primers keeps sequences when primers are missing", {
+
+  primer_F <- paste0(rep("A", 20), collapse = "")
+  primer_R <- paste0(rep("T", 20), collapse = "")
+  seq_core <- paste0(rep("CG", 10), collapse = "")
+
+  df <- tibble::tibble(
+    case = c("w_F", "w_R", "w_FR", "no_P", "na_seq"),
+    sequence = c(
+      paste0("GGG", primer_F, seq_core),
+      paste0(seq_core, primer_R, "CCC"),
+      paste0("GGG", primer_F, seq_core, primer_R, "CCC"),
+      seq_core,
+      NA_character_
+    )
+  ) |>
+    refdb_set_fields(sequence = "sequence")
+
+  res_excl <- refdb_clean_seq_crop_primers(
+    df,
+    primer_forward = primer_F,
+    primer_reverse = primer_R,
+    include_primers = FALSE
+  )
+  expect_equal(
+    res_excl$sequence,
+    bioseq::dna(seq_core, seq_core, seq_core, seq_core, NA_character_)
+  )
+
+  res_incl <- refdb_clean_seq_crop_primers(
+    df,
+    primer_forward = primer_F,
+    primer_reverse = primer_R,
+    include_primers = TRUE
+  )
+  expect_equal(
+    res_incl$sequence,
+    bioseq::dna(
+      paste0(primer_F, seq_core),
+      paste0(seq_core, primer_R),
+      paste0(primer_F, seq_core, primer_R),
+      seq_core,
+      NA_character_
+    )
+  )
+
+  res_exact <- refdb_clean_seq_crop_primers(
+    df,
+    primer_forward = primer_F,
+    primer_reverse = primer_R,
+    max_error_in = 0,
+    max_error_out = 0,
+    include_primers = FALSE
+  )
+  expect_equal(res_exact$sequence, res_excl$sequence)
+
+  res_na <- refdb_clean_seq_crop_primers(
+    df,
+    primer_forward = primer_F,
+    primer_reverse = primer_R,
+    include_primers = FALSE,
+    na_if_not_found = TRUE
+  )
+  expect_equal(
+    res_na$sequence,
+    bioseq::dna(NA_character_, NA_character_, seq_core, NA_character_, NA_character_)
+  )
+
+  res_fwd_only <- refdb_clean_seq_crop_primers(
+    df,
+    primer_forward = primer_F,
+    include_primers = FALSE
+  )
+  expect_equal(
+    res_fwd_only$sequence,
+    bioseq::dna(
+      seq_core,
+      paste0(seq_core, primer_R, "CCC"),
+      paste0(seq_core, primer_R, "CCC"),
+      seq_core,
+      NA_character_
+    )
+  )
+
+  res_empty <- refdb_clean_seq_crop_primers(
+    df[0, ],
+    primer_forward = primer_F,
+    primer_reverse = primer_R
+  )
+  expect_equal(nrow(res_empty), 0L)
 
 })
 
