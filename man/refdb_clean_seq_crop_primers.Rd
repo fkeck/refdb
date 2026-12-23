@@ -6,11 +6,12 @@
 \usage{
 refdb_clean_seq_crop_primers(
   x,
-  primer_forward,
-  primer_reverse,
+  primer_forward = NULL,
+  primer_reverse = NULL,
   max_error_in = 0.1,
   max_error_out = 0.1,
-  include_primers = TRUE
+  include_primers = TRUE,
+  na_if_not_found = FALSE
 )
 }
 \arguments{
@@ -25,6 +26,9 @@ refdb_clean_seq_crop_primers(
 
 \item{include_primers}{a logical indicating whether the detected primers are
 included in the cropped sequences.}
+
+\item{na_if_not_found}{a logical indicating whether sequences should be
+replaced with \code{NA} if a primer is not found (default \code{FALSE}).}
 }
 \value{
 A reference database.
